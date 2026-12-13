@@ -7,11 +7,12 @@ import { Button } from '@/components/Button';
 import { OptionGroup } from '@/components/OptionGroup';
 import { db } from '@/db/client';
 import { buildCsvExport, buildJsonExport, countFinishedWorkouts } from '@/db/repositories/export';
+import { applyImport, ImportError, parseBackup, previewImport } from '@/db/repositories/import';
 import { SUPPORTED_LANGUAGES, type LanguagePreference } from '@/i18n';
 import { formatDuration } from '@/lib/duration';
 import { useExerciseName } from '@/lib/exerciseName';
 import { REST_PRESETS } from '@/lib/restTimer';
-import { shareExport, type ExportKind } from '@/lib/shareExport';
+import { pickTextFile, shareExport, type ExportKind } from '@/lib/shareExport';
 import type { WeightUnit } from '@/lib/units';
 import { useSettings } from '@/stores/settings';
 import { spacing, useTheme } from '@/theme';
@@ -25,14 +26,14 @@ export default function SettingsScreen() {
   const { weightUnit, setWeightUnit, language, setLanguage, defaultRestSeconds, setDefaultRestSeconds } =
     useSettings();
   const displayName = useExerciseName();
-  const [exporting, setExporting] = useState<ExportKind | null>(null);
+  const [busy, setBusy] = useState<ExportKind | 'import' | null>(null);
 
   const runExport = async (kind: ExportKind) => {
     if (kind === 'csv' && countFinishedWorkouts(db) === 0) {
       Alert.alert(t('settings.exportNothing'));
       return;
     }
-    setExporting(kind);
+    setBusy(kind);
     try {
       const content =
         kind === 'json'
@@ -44,7 +45,46 @@ export default function SettingsScreen() {
       console.warn('Export failed', e);
       Alert.alert(t('settings.exportFailed'));
     } finally {
-      setExporting(null);
+      setBusy(null);
+    }
+  };
+
+  const runImport = async () => {
+    setBusy('import');
+    try {
+      const text = await pickTextFile();
+      if (text == null) return;
+      const backup = parseBackup(text);
+      const preview = previewImport(db, backup);
+      const skipped = preview.skippedWorkouts + preview.skippedRoutines;
+      if (preview.workouts + preview.routines + preview.exercises === 0) {
+        Alert.alert(t('settings.importNothing'));
+        return;
+      }
+      const message = [
+        t('settings.importConfirmMessage', { ...preview }),
+        ...(skipped ? [t('settings.importSkipped', { count: skipped })] : []),
+      ].join('\n\n');
+      Alert.alert(t('settings.importConfirmTitle'), message, [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('settings.importAction'),
+          onPress: () => {
+            try {
+              applyImport(db, backup);
+              Alert.alert(t('settings.importDone'));
+            } catch (e) {
+              console.warn('Import failed', e);
+              Alert.alert(t('settings.importErrors.failed'));
+            }
+          },
+        },
+      ]);
+    } catch (e) {
+      if (!(e instanceof ImportError)) console.warn('Import failed', e);
+      Alert.alert(t(`settings.importErrors.${e instanceof ImportError ? e.code : 'failed'}`));
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -81,7 +121,7 @@ export default function SettingsScreen() {
         <Button
           title={t('settings.exportJson')}
           variant="secondary"
-          disabled={exporting != null}
+          disabled={busy != null}
           onPress={() => void runExport('json')}
         />
         <Text style={[styles.hint, styles.hintAfterButton, { color: theme.textMuted }]}>
@@ -90,11 +130,20 @@ export default function SettingsScreen() {
         <Button
           title={t('settings.exportCsv')}
           variant="secondary"
-          disabled={exporting != null}
+          disabled={busy != null}
           onPress={() => void runExport('csv')}
         />
         <Text style={[styles.hint, styles.hintAfterButton, { color: theme.textMuted }]}>
           {t('settings.exportCsvHint')}
+        </Text>
+        <Button
+          title={t('settings.importJson')}
+          variant="secondary"
+          disabled={busy != null}
+          onPress={() => void runImport()}
+        />
+        <Text style={[styles.hint, styles.hintAfterButton, { color: theme.textMuted }]}>
+          {t('settings.importJsonHint')}
         </Text>
       </View>
 

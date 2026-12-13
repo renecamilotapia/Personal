@@ -17,6 +17,14 @@ export function exportFileName(kind: ExportKind, now: Date = new Date()): string
  * (guardar en Archivos, Drive, enviar por correo…). Devuelve false si el
  * dispositivo no puede compartir archivos.
  */
+/** Abre el selector de archivos del sistema y devuelve el texto, o null si se cancela. */
+export async function pickTextFile(): Promise<string | null> {
+  // Sin filtro de tipo: Drive y otros a veces sirven el JSON como binario.
+  const picked = await File.pickFileAsync();
+  if (picked.canceled) return null;
+  return picked.result.text();
+}
+
 export async function shareExport(kind: ExportKind, content: string, dialogTitle: string): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
   const file = new File(Paths.cache, exportFileName(kind));
