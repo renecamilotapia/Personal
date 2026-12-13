@@ -9,8 +9,17 @@ import {
   type RecordValue,
   type SessionInput,
 } from '@/lib/records';
+import { compareSessions, type MetricComparison } from '@/lib/progress';
 
-import { exercises, workoutExercises, workoutSets, workouts, type Exercise, type WorkoutSet } from '../schema';
+import {
+  exercises,
+  workoutExercises,
+  workoutSets,
+  workouts,
+  type Exercise,
+  type LogType,
+  type WorkoutSet,
+} from '../schema';
 import type { AppDb } from '../types';
 
 export const STATS_TABLES = ['workouts', 'workout_exercises', 'workout_sets', 'exercises'] as const;
@@ -116,6 +125,46 @@ export function getWorkoutRecords(db: AppDb, workoutId: string): WorkoutRecord[]
     for (const r of newRecordsIn(sessions, workoutId, relevantRecordKinds(exercise.logType))) {
       result.push({ exercise, ...r });
     }
+  }
+  return result;
+}
+
+export interface ExerciseComparison extends MetricComparison {
+  previousWorkoutId: string;
+  previousStartedAt: number;
+}
+
+/**
+ * Para cada ejercicio de la sesión, cómo fue respecto a la última vez que lo
+ * hiciste antes (por exerciseId). Sin entrada si no hay vez anterior o no hay
+ * nada comparable.
+ */
+export function getWorkoutComparisons(db: AppDb, workoutId: string): Map<string, ExerciseComparison> {
+  const result = new Map<string, ExerciseComparison>();
+  const workout = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
+  if (!workout) return result;
+  const rows = db
+    .select({ exerciseId: workoutExercises.exerciseId, logType: exercises.logType, set: workoutSets })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, workoutSets.workoutExerciseId))
+    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
+    .where(and(eq(workoutExercises.workoutId, workoutId), eq(workoutSets.completed, true)))
+    .all();
+  const byExercise = new Map<string, { logType: LogType; sets: WorkoutSet[] }>();
+  for (const r of rows) {
+    const entry = byExercise.get(r.exerciseId) ?? { logType: r.logType, sets: [] };
+    entry.sets.push(r.set);
+    byExercise.set(r.exerciseId, entry);
+  }
+  for (const [exerciseId, { logType, sets }] of byExercise) {
+    const [prev] = getExerciseSessions(db, exerciseId, {
+      until: workout.startedAt,
+      excludeWorkoutId: workoutId,
+      limit: 1,
+    });
+    if (!prev) continue;
+    const cmp = compareSessions(logType, sets, prev.sets);
+    if (cmp) result.set(exerciseId, { ...cmp, previousWorkoutId: prev.workoutId, previousStartedAt: prev.startedAt });
   }
   return result;
 }

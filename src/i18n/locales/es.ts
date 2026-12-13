@@ -158,6 +158,8 @@ export const es = {
     selected: 'Sesión seleccionada',
     change: '{{sign}}{{value}} desde {{date}}',
     repsValue: '{{count}} reps',
+    vsPrevious: '{{sign}}{{delta}} vs. {{date}}',
+    sameAs: 'Igual que el {{date}}',
     showData: 'Ver datos',
     hideData: 'Ocultar datos',
     chartLabel: 'Gráfico de {{metric}}: {{count}} sesiones, de {{first}} a {{last}}.',

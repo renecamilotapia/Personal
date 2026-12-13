@@ -40,7 +40,8 @@ export function isWeightMetric(m: ProgressMetric): boolean {
   return m === 'estimated1RM' || m === 'maxWeight' || m === 'sessionVolume';
 }
 
-function sessionValue(sets: readonly RecordSet[], metric: ProgressMetric): number {
+/** Valor de la métrica en una sesión (sin calentamientos ni series sin completar). */
+export function sessionMetricValue(sets: readonly RecordSet[], metric: ProgressMetric): number {
   let value = 0;
   for (const s of sets) {
     if (!s.completed || s.setType === 'warmup') continue;
@@ -80,7 +81,7 @@ export function buildSeries(
   metric: ProgressMetric,
 ): ProgressPoint[] {
   return sessions
-    .map((s) => ({ ts: s.startedAt, value: sessionValue(s.sets, metric), workoutId: s.workoutId }))
+    .map((s) => ({ ts: s.startedAt, value: sessionMetricValue(s.sets, metric), workoutId: s.workoutId }))
     .filter((p) => p.value > 0)
     .sort((a, b) => a.ts - b.ts);
 }
@@ -114,4 +115,32 @@ export function niceTicks(min: number, max: number, target = 4): number[] {
   const ticks: number[] = [];
   for (let v = start; v <= end + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
   return ticks.filter((v) => v >= 0);
+}
+
+// ---------- Comparación con la sesión anterior ----------
+
+export interface MetricComparison {
+  metric: ProgressMetric;
+  current: number;
+  previous: number;
+}
+
+/**
+ * Compara un ejercicio con la vez anterior usando la primera métrica que
+ * tenga valor en ambas sesiones: así un ejercicio con peso hecho sin lastre
+ * (dominadas) se compara por reps en vez de no compararse.
+ */
+export function compareSessions(
+  logType: LogType,
+  current: readonly RecordSet[],
+  previous: readonly RecordSet[],
+): MetricComparison | null {
+  const candidates: ProgressMetric[] =
+    logType === 'weight_reps' ? [...metricsFor(logType), 'maxReps', 'sessionReps'] : metricsFor(logType);
+  for (const metric of candidates) {
+    const c = sessionMetricValue(current, metric);
+    const p = sessionMetricValue(previous, metric);
+    if (c > 0 && p > 0) return { metric, current: c, previous: p };
+  }
+  return null;
 }

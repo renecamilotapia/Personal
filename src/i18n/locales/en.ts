@@ -167,6 +167,8 @@ export const en: Translation = {
     selected: 'Selected session',
     change: '{{sign}}{{value}} since {{date}}',
     repsValue: '{{count}} reps',
+    vsPrevious: '{{sign}}{{delta}} vs. {{date}}',
+    sameAs: 'Same as {{date}}',
     showData: 'Show data',
     hideData: 'Hide data',
     chartLabel: '{{metric}} chart: {{count}} sessions, from {{first}} to {{last}}.',

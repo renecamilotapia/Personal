@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionSheet } from '@/components/ActionSheet';
+import { ComparisonLine } from '@/components/ComparisonLine';
 import { EmptyState } from '@/components/EmptyState';
 import { WorkoutRecordsList } from '@/components/WorkoutRecordsList';
 import { db } from '@/db/client';
 import { deleteWorkout } from '@/db/repositories/history';
 import { saveWorkoutAsRoutine } from '@/db/repositories/routines';
-import { getWorkoutRecords } from '@/db/repositories/stats';
+import { getWorkoutComparisons, getWorkoutRecords } from '@/db/repositories/stats';
 import { useWorkoutDetail } from '@/hooks/useActiveWorkout';
 import { formatDuration } from '@/lib/duration';
 import { useExerciseName } from '@/lib/exerciseName';
@@ -31,6 +32,10 @@ export default function WorkoutDetailScreen() {
   const [deleted, setDeleted] = useState(false);
   // Se recalcula cuando cambia la sesión (p. ej. tras editarla).
   const records = useMemo(() => (detail && !deleted ? getWorkoutRecords(db, id) : []), [detail, deleted, id]);
+  const comparisons = useMemo(
+    () => (detail && !deleted ? getWorkoutComparisons(db, id) : new Map<string, never>()),
+    [detail, deleted, id],
+  );
 
   if (deleted) return null;
   if (!detail) return <EmptyState icon="alert-circle-outline" message={t('history.notFound')} />;
@@ -101,6 +106,9 @@ export default function WorkoutDetailScreen() {
 
         {exercises.map(({ workoutExercise, exercise, sets }) => {
           const labels = setLabels(sets);
+          // Un ejercicio repetido en la sesión se compara una sola vez (va junto).
+          const first = exercises.find((e) => e.exercise.id === exercise.id)?.workoutExercise.id === workoutExercise.id;
+          const comparison = first ? comparisons.get(exercise.id) : undefined;
           return (
             <View key={workoutExercise.id} style={[styles.card, { backgroundColor: theme.surface }]}>
               <Pressable onPress={() => router.push(`/exercise/${exercise.id}`)} accessibilityRole="link">
@@ -114,6 +122,7 @@ export default function WorkoutDetailScreen() {
                   </Text>
                 </View>
               ))}
+              {comparison ? <ComparisonLine comparison={comparison} unit={unit} /> : null}
             </View>
           );
         })}

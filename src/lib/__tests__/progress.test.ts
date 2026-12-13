@@ -1,4 +1,4 @@
-import { buildSeries, filterRange, metricsFor, niceTicks } from '../progress';
+import { buildSeries, compareSessions, filterRange, metricsFor, niceTicks } from '../progress';
 
 const set = (w: number | null, r: number | null, extra: Partial<{ type: 'warmup' | 'normal'; done: boolean; d: number }> = {}) => ({
   weight: w,
@@ -59,5 +59,29 @@ describe('niceTicks', () => {
   });
   it('nunca negativos', () => {
     expect(niceTicks(0.5, 0.5).every((v) => v >= 0)).toBe(true);
+  });
+});
+
+describe('compareSessions', () => {
+  it('peso y reps: compara el 1RM estimado', () => {
+    const cmp = compareSessions('weight_reps', [set(100, 6)], [set(100, 5)]);
+    expect(cmp?.metric).toBe('estimated1RM');
+    expect(cmp!.current).toBeGreaterThan(cmp!.previous);
+  });
+
+  it('sin lastre (peso vacío) cae a reps', () => {
+    expect(compareSessions('weight_reps', [set(null, 12)], [set(null, 10)])).toEqual({
+      metric: 'maxReps',
+      current: 12,
+      previous: 10,
+    });
+  });
+
+  it('por tiempo y sin nada comparable', () => {
+    expect(compareSessions('time', [set(null, null, { d: 90 })], [set(null, null, { d: 60 })])?.metric).toBe(
+      'maxDuration',
+    );
+    // Solo calentamientos la vez anterior: no hay con qué comparar.
+    expect(compareSessions('weight_reps', [set(100, 5)], [set(60, 10, { type: 'warmup' })])).toBeNull();
   });
 });

@@ -70,3 +70,4 @@ drizzle/               Migraciones SQL generadas (no editar a mano)
 - [x] Fase 6: historial por ejercicio y récords (columna «Anterior», récords calculados del historial, récords nuevos al terminar)
 - [x] Fase 7: gráfico de progreso (1RM estimado, peso máximo, volumen, reps o tiempo; rangos 1M/3M/1A/todo; toque para ver cada sesión; tabla de datos)
 - [x] Fase 8: pulido (reordenar ejercicios y rutinas arrastrando, exportar JSON/CSV desde Ajustes, estados vacíos con acción)
+- [x] Extra: importar copia JSON (fusión sin duplicados) y comparación de cada ejercicio con la vez anterior

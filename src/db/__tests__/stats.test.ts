@@ -1,5 +1,11 @@
 import { listExercisesQuery } from '../repositories/exercises';
-import { getExerciseRecords, getExerciseSessions, getPreviousSets, getWorkoutRecords } from '../repositories/stats';
+import {
+  getExerciseRecords,
+  getExerciseSessions,
+  getPreviousSets,
+  getWorkoutComparisons,
+  getWorkoutRecords,
+} from '../repositories/stats';
 import {
   addExercisesToWorkout,
   addSet,
@@ -88,5 +94,21 @@ describe('récords', () => {
     const b = squatSession(2000, [[110, 3]]);
     squatSession(3000, [[150, 1]]);
     expect(getWorkoutRecords(db, b).map((r) => r.kind)).toEqual(['estimated1RM', 'maxWeight']);
+  });
+});
+
+describe('comparación con la vez anterior', () => {
+  it('compara cada ejercicio con su sesión anterior', () => {
+    const a = squatSession(1000, [[100, 5]]);
+    squatSession(2000, [[100, 7]]);
+    const c = squatSession(3000, [[105, 5]]);
+
+    const cmp = getWorkoutComparisons(db, c).get(ex.squat_barbell!);
+    expect(cmp).toMatchObject({ metric: 'estimated1RM', previousStartedAt: 2000 });
+    expect(cmp!.current).toBeCloseTo(105 * (1 + 5 / 30));
+    expect(cmp!.previous).toBeCloseTo(100 * (1 + 7 / 30));
+
+    // La primera sesión no tiene con qué compararse.
+    expect(getWorkoutComparisons(db, a).size).toBe(0);
   });
 });
