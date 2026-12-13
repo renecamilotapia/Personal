@@ -39,9 +39,11 @@ interface Props {
   unit: WeightUnit;
   /** Descanso propio del ejercicio en esta sesión (null = el por defecto). */
   restSeconds: number | null;
+  /** false al editar sesiones pasadas: marcar una serie no arranca el descanso. */
+  startRest?: boolean;
 }
 
-export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeconds }: Props) {
+export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeconds, startRest = true }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -68,6 +70,7 @@ export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeco
     }
     if (!result.completed) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (!startRest) return;
     const rest = resolveRestSeconds(restSeconds, useSettings.getState().defaultRestSeconds);
     if (rest > 0) useRestTimer.getState().start(rest);
   };

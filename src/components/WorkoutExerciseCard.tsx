@@ -28,9 +28,17 @@ interface Props {
   isFirst: boolean;
   isLast: boolean;
   unit: WeightUnit;
+  /** 'edit' = sesión pasada: sin temporizador ni opción de descanso. */
+  mode?: 'active' | 'edit';
 }
 
-export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({ item, isFirst, isLast, unit }: Props) {
+export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
+  item,
+  isFirst,
+  isLast,
+  unit,
+  mode = 'active',
+}: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const displayName = useExerciseName();
@@ -97,6 +105,7 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({ item, isF
           logType={exercise.logType}
           unit={unit}
           restSeconds={workoutExercise.restSeconds}
+          startRest={mode === 'active'}
         />
       ))}
 
@@ -114,10 +123,14 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({ item, isF
         title={name}
         onClose={() => setMenuOpen(false)}
         options={[
-          {
-            label: t('rest.option', { value: restLabel(currentRest ?? defaultRest) }),
-            onPress: () => setRestOpen(true),
-          },
+          ...(mode === 'active'
+            ? [
+                {
+                  label: t('rest.option', { value: restLabel(currentRest ?? defaultRest) }),
+                  onPress: () => setRestOpen(true),
+                },
+              ]
+            : []),
           ...(isFirst ? [] : [{ label: t('workout.moveUp'), onPress: () => moveWorkoutExercise(db, workoutExercise.id, -1) }]),
           ...(isLast ? [] : [{ label: t('workout.moveDown'), onPress: () => moveWorkoutExercise(db, workoutExercise.id, 1) }]),
           { label: t('workout.removeExercise'), destructive: true, onPress: confirmRemove },

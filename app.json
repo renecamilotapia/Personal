@@ -27,7 +27,8 @@
       "expo-router",
       "expo-sqlite",
       "expo-localization",
-      "expo-notifications"
+      "expo-notifications",
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "forja",
     "experiments": {
