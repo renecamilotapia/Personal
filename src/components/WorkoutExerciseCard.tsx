@@ -146,6 +146,14 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
             : []),
           ...(isFirst ? [] : [{ label: t('workout.moveUp'), onPress: () => moveWorkoutExercise(db, workoutExercise.id, -1) }]),
           ...(isLast ? [] : [{ label: t('workout.moveDown'), onPress: () => moveWorkoutExercise(db, workoutExercise.id, 1) }]),
+          ...(isFirst && isLast
+            ? []
+            : [
+                {
+                  label: t('workout.reorder'),
+                  onPress: () => router.push({ pathname: '/reorder', params: { workoutId: workoutExercise.workoutId } }),
+                },
+              ]),
           { label: t('workout.removeExercise'), destructive: true, onPress: confirmRemove },
         ]}
       />

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -112,6 +113,14 @@ export const RoutineExerciseCard = memo(function RoutineExerciseCard({ item, isF
           { label: t('rest.option', { value: restLabel(currentRest ?? defaultRest) }), onPress: () => setRestOpen(true) },
           ...(isFirst ? [] : [{ label: t('workout.moveUp'), onPress: () => moveRoutineExercise(db, routineExercise.id, -1) }]),
           ...(isLast ? [] : [{ label: t('workout.moveDown'), onPress: () => moveRoutineExercise(db, routineExercise.id, 1) }]),
+          ...(isFirst && isLast
+            ? []
+            : [
+                {
+                  label: t('workout.reorder'),
+                  onPress: () => router.push({ pathname: '/reorder', params: { routineId: routineExercise.routineId } }),
+                },
+              ]),
           { label: t('workout.removeExercise'), destructive: true, onPress: confirmRemove },
         ]}
       />

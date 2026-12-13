@@ -47,6 +47,17 @@ export default function WorkoutScreen() {
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('workout.routines')}</Text>
+          {routines.length > 1 ? (
+            <Pressable
+              onPress={() => router.push('/reorder')}
+              accessibilityRole="button"
+              accessibilityLabel={t('reorder.routines')}
+              hitSlop={12}
+              style={styles.reorderButton}
+            >
+              <Ionicons name="swap-vertical" size={20} color={theme.primary} />
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={newRoutine}
             accessibilityRole="button"
@@ -78,6 +89,7 @@ const styles = StyleSheet.create({
   activeTime: { fontSize: 15, marginBottom: spacing.sm },
   section: { marginTop: spacing.xl, gap: spacing.md },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  reorderButton: { marginLeft: 'auto', marginRight: spacing.lg },
   newButton: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   sectionTitle: { fontSize: 20, fontWeight: '700' },
 });

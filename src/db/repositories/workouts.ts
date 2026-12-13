@@ -362,3 +362,31 @@ function renumberExercises(db: AppDb, workoutId: string): void {
     if (r.position !== i) db.update(workoutExercises).set({ position: i }).where(eq(workoutExercises.id, r.id)).run();
   });
 }
+
+/** ¿`next` contiene exactamente los mismos ids que `current` (sin repetidos)? */
+export function isPermutation(current: readonly string[], next: readonly string[]): boolean {
+  if (current.length !== next.length) return false;
+  const set = new Set(current);
+  return new Set(next).size === next.length && next.every((id) => set.has(id));
+}
+
+/**
+ * Deja los ejercicios de la sesión en el orden dado. Si la lista no coincide
+ * con los ejercicios actuales (p. ej. alguien borró uno mientras tanto), no
+ * cambia nada y devuelve false.
+ */
+export function reorderWorkoutExercises(db: AppDb, workoutId: string, orderedIds: readonly string[]): boolean {
+  const current = db
+    .select({ id: workoutExercises.id })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.workoutId, workoutId))
+    .all()
+    .map((r) => r.id);
+  if (!isPermutation(current, orderedIds)) return false;
+  db.transaction((tx) => {
+    orderedIds.forEach((id, position) => {
+      tx.update(workoutExercises).set({ position }).where(eq(workoutExercises.id, id)).run();
+    });
+  });
+  return true;
+}

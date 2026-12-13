@@ -107,7 +107,20 @@ export default function ExercisesScreen() {
         ItemSeparatorComponent={() => (
           <View style={[styles.separator, { backgroundColor: theme.border }]} />
         )}
-        ListEmptyComponent={<EmptyState icon="search-outline" message={t('exercises.empty')} />}
+        ListEmptyComponent={
+          <EmptyState
+            icon="search-outline"
+            message={t('exercises.empty')}
+            action={
+              query.trim()
+                ? {
+                    label: t('exercises.createNamed', { name: query.trim() }),
+                    onPress: () => router.push({ pathname: '/exercise/new', params: { name: query.trim() } }),
+                  }
+                : undefined
+            }
+          />
+        }
       />
     </View>
   );

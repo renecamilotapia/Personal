@@ -92,6 +92,11 @@ export default function RootLayout() {
           name="routine/[id]/edit"
           options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
         />
+        <Stack.Screen
+          name="reorder"
+          // Sin gesto de cierre: chocaría con arrastrar filas hacia abajo.
+          options={{ presentation: 'modal', gestureEnabled: false }}
+        />
         <Stack.Screen name="exercise-picker" options={{ presentation: 'modal', title: t('picker.title') }} />
         <Stack.Screen
           name="workout/summary/[id]"

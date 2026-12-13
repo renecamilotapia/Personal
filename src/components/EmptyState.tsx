@@ -4,17 +4,22 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { spacing, useTheme } from '@/theme';
 
+import { Button } from './Button';
+
 interface Props {
   icon: ComponentProps<typeof Ionicons>['name'];
   message: string;
+  /** Botón opcional para salir del estado vacío. */
+  action?: { label: string; onPress: () => void };
 }
 
-export function EmptyState({ icon, message }: Props) {
+export function EmptyState({ icon, message, action }: Props) {
   const theme = useTheme();
   return (
     <View style={styles.container}>
       <Ionicons name={icon} size={40} color={theme.textMuted} />
       <Text style={[styles.message, { color: theme.textMuted }]}>{message}</Text>
+      {action ? <Button title={action.label} onPress={action.onPress} variant="secondary" /> : null}
     </View>
   );
 }

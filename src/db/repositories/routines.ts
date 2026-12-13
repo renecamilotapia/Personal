@@ -17,7 +17,7 @@ import {
   type RoutineSet,
 } from '../schema';
 import type { AppDb } from '../types';
-import { getActiveWorkout, LIMITS } from './workouts';
+import { getActiveWorkout, isPermutation, LIMITS } from './workouts';
 
 export const ROUTINE_TABLES = ['routines', 'routine_exercises', 'routine_sets', 'exercises'] as const;
 export const ROUTINE_NAME_MAX_LENGTH = 80;
@@ -372,4 +372,37 @@ function renumber(db: AppDb, what: 'exercises' | 'sets', parentId: string): void
       .all()
       .forEach((r, i) => db.update(routineSets).set({ position: i }).where(eq(routineSets.id, r.id)).run());
   }
+}
+
+/** Igual que reorderWorkoutExercises, para los ejercicios de una rutina. */
+export function reorderRoutineExercises(db: AppDb, routineId: string, orderedIds: readonly string[]): boolean {
+  const current = db
+    .select({ id: routineExercises.id })
+    .from(routineExercises)
+    .where(eq(routineExercises.routineId, routineId))
+    .all()
+    .map((r) => r.id);
+  if (!isPermutation(current, orderedIds)) return false;
+  db.transaction((tx) => {
+    orderedIds.forEach((id, position) => {
+      tx.update(routineExercises).set({ position }).where(eq(routineExercises.id, id)).run();
+    });
+  });
+  return true;
+}
+
+/** Orden de las rutinas en la pantalla de inicio. */
+export function reorderRoutines(db: AppDb, orderedIds: readonly string[]): boolean {
+  const current = db
+    .select({ id: routines.id })
+    .from(routines)
+    .all()
+    .map((r) => r.id);
+  if (!isPermutation(current, orderedIds)) return false;
+  db.transaction((tx) => {
+    orderedIds.forEach((id, sortOrder) => {
+      tx.update(routines).set({ sortOrder }).where(eq(routines.id, id)).run();
+    });
+  });
+  return true;
 }

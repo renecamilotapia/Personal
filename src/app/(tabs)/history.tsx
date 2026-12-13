@@ -28,7 +28,11 @@ export default function HistoryScreen() {
   if (!items.length) {
     return (
       <View style={styles.empty}>
-        <EmptyState icon="time-outline" message={t('history.empty')} />
+        <EmptyState
+          icon="time-outline"
+          message={t('history.empty')}
+          action={{ label: t('history.goTrain'), onPress: () => router.navigate('/') }}
+        />
       </View>
     );
   }
