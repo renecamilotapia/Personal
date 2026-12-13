@@ -8,6 +8,7 @@ import { ActionSheet } from '@/components/ActionSheet';
 import { EmptyState } from '@/components/EmptyState';
 import { db } from '@/db/client';
 import { deleteWorkout } from '@/db/repositories/history';
+import { saveWorkoutAsRoutine } from '@/db/repositories/routines';
 import { useWorkoutDetail } from '@/hooks/useActiveWorkout';
 import { formatDuration } from '@/lib/duration';
 import { useExerciseName } from '@/lib/exerciseName';
@@ -117,6 +118,13 @@ export default function WorkoutDetailScreen() {
         onClose={() => setMenuOpen(false)}
         options={[
           { label: t('history.edit'), onPress: () => router.push(`/workout/${workout.id}/edit`) },
+          {
+            label: t('routines.saveAsRoutine'),
+            onPress: () => {
+              const routineId = saveWorkoutAsRoutine(db, workout.id, workout.name);
+              if (routineId) router.push({ pathname: '/routine/[id]/edit', params: { id: routineId, isNew: '1' } });
+            },
+          },
           { label: t('history.delete'), destructive: true, onPress: confirmDelete },
         ]}
       />

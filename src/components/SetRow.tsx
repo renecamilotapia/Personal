@@ -195,7 +195,7 @@ interface NumericCellProps {
  * del usuario. Solo guarda al terminar de editar, y solo si el texto cambió
  * (así un peso en lb no "deriva" por redondeos al tocar y salir).
  */
-function NumericCell({ value, format, parse, onCommit, keyboardType, accessibilityLabel, completed }: NumericCellProps) {
+export function NumericCell({ value, format, parse, onCommit, keyboardType, accessibilityLabel, completed }: NumericCellProps) {
   const theme = useTheme();
   const shown = value == null ? '' : format(value);
   const [draft, setDraft] = useState<string | null>(null);

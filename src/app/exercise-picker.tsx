@@ -9,17 +9,18 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { db } from '@/db/client';
+import { addExercisesToRoutine } from '@/db/repositories/routines';
 import { addExercisesToWorkout } from '@/db/repositories/workouts';
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '@/db/schema';
 import { toggleInList, useExerciseLibrary } from '@/hooks/useExerciseLibrary';
 import { radius, spacing, useTheme } from '@/theme';
 
 /**
- * Selector de ejercicios (selección múltiple). Hoy añade a una sesión
- * (?workoutId=…); en la fase 5 también añadirá a rutinas.
+ * Selector de ejercicios (selección múltiple). Añade a una sesión
+ * (?workoutId=…) o a una rutina (?routineId=…).
  */
 export default function ExercisePickerScreen() {
-  const { workoutId } = useLocalSearchParams<{ workoutId?: string }>();
+  const { workoutId, routineId } = useLocalSearchParams<{ workoutId?: string; routineId?: string }>();
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -31,6 +32,7 @@ export default function ExercisePickerScreen() {
 
   const confirm = () => {
     if (workoutId && selected.length) addExercisesToWorkout(db, workoutId, selected);
+    if (routineId && selected.length) addExercisesToRoutine(db, routineId, selected);
     router.back();
   };
 
