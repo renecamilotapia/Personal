@@ -67,6 +67,6 @@ drizzle/               Migraciones SQL generadas (no editar a mano)
 - [x] Fase 3: temporizador de descanso (automático al marcar serie, ±15 s, saltar, notificación local, descanso por ejercicio recordado)
 - [x] Fase 4: historial (lista por meses, detalle, editar con deshacer, cambiar fecha/duración, borrar)
 - [x] Fase 5: rutinas (editor con series objetivo y descanso, empezar desde rutina, guardar sesión como rutina)
-- [ ] Fase 6: historial por ejercicio y récords
+- [x] Fase 6: historial por ejercicio y récords (columna «Anterior», récords calculados del historial, récords nuevos al terminar)
 - [ ] Fase 7: gráfico de progreso
 - [ ] Fase 8: pulido

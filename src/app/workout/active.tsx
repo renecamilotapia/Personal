@@ -160,6 +160,7 @@ export default function ActiveWorkoutScreen() {
               isFirst={i === 0}
               isLast={i === exercises.length - 1}
               unit={unit}
+              workoutStartedAt={workout.startedAt}
             />
           ))}
 

@@ -14,6 +14,7 @@ import {
 } from '@/db/repositories/workouts';
 import { SET_TYPES, type LogType, type SetType, type WorkoutSet } from '@/db/schema';
 import { formatDuration, parseDurationInput } from '@/lib/duration';
+import { formatSetCompact } from '@/lib/format';
 import { resolveRestSeconds } from '@/lib/restTimer';
 import { fromKg, parseWeightInput, roundForDisplay, toKg, type WeightUnit } from '@/lib/units';
 import { useRestTimer } from '@/stores/restTimer';
@@ -22,6 +23,8 @@ import { radius, spacing, useTheme } from '@/theme';
 
 import { ActionSheet } from './ActionSheet';
 import { RpePicker } from './RpePicker';
+
+export const PREVIOUS_COLUMN_WIDTH = 64;
 
 /** Qué columnas muestra cada tipo de registro. */
 export function columnsFor(logType: LogType) {
@@ -41,9 +44,21 @@ interface Props {
   restSeconds: number | null;
   /** false al editar sesiones pasadas: marcar una serie no arranca el descanso. */
   startRest?: boolean;
+  /** Serie en la misma posición la última vez que hiciste el ejercicio. */
+  previous?: PreviousSet | null;
 }
 
-export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeconds, startRest = true }: Props) {
+export type PreviousSet = Pick<WorkoutSet, 'weight' | 'reps' | 'durationSeconds'>;
+
+export const SetRow = memo(function SetRow({
+  set,
+  label,
+  logType,
+  unit,
+  restSeconds,
+  startRest = true,
+  previous,
+}: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,7 +76,20 @@ export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeco
     }
   };
 
+  /** Copia de "Anterior" los campos vacíos (o todos, con `overwrite`). */
+  const fillFromPrevious = (overwrite: boolean) => {
+    if (!previous) return;
+    const patch: SetPatch = {};
+    if (cols.weight && previous.weight != null && (overwrite || set.weight == null)) patch.weight = previous.weight;
+    if (cols.reps && previous.reps != null && (overwrite || set.reps == null)) patch.reps = previous.reps;
+    if (cols.time && previous.durationSeconds != null && (overwrite || set.durationSeconds == null))
+      patch.durationSeconds = previous.durationSeconds;
+    if (Object.keys(patch).length) save(patch);
+  };
+
   const toggle = () => {
+    // Marcar con campos vacíos usa lo de la última vez (lo que se ve en gris).
+    if (!set.completed) fillFromPrevious(false);
     const result = toggleSetCompleted(db, set.id);
     if (!result.ok) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -76,6 +104,7 @@ export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeco
   };
 
   const typeLabel = (type: SetType) => t(`setTypes.${type}`);
+  const previousText = previous ? formatSetCompact(previous, logType, unit) : '–';
   const completedBg = theme.success + '22'; // verde con transparencia
 
   return (
@@ -90,9 +119,22 @@ export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeco
         <Text style={[styles.labelText, { color: labelColor(set.setType, theme) }]}>{label}</Text>
       </Pressable>
 
+      <Pressable
+        onPress={() => fillFromPrevious(true)}
+        disabled={!previous || set.completed}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('workout.columns.previous')}: ${previousText}`}
+        style={styles.previousCell}
+      >
+        <Text style={[styles.previousText, { color: theme.textMuted }]} numberOfLines={1} adjustsFontSizeToFit>
+          {previousText}
+        </Text>
+      </Pressable>
+
       {cols.weight ? (
         <NumericCell
           value={set.weight == null ? null : roundForDisplay(fromKg(set.weight, unit))}
+          placeholder={previous?.weight != null ? String(roundForDisplay(fromKg(previous.weight, unit))) : undefined}
           format={String}
           parse={parseWeightInput}
           onCommit={(v) => save({ weight: v == null ? null : toKg(v, unit) })}
@@ -110,6 +152,7 @@ export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeco
             return n != null && Number.isInteger(n) ? n : null;
           }}
           onCommit={(v) => save({ reps: v })}
+          placeholder={previous?.reps != null ? String(previous.reps) : undefined}
           keyboardType="number-pad"
           accessibilityLabel={t('workout.columns.reps')}
           completed={set.completed}
@@ -121,6 +164,7 @@ export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeco
           format={formatDuration}
           parse={parseDurationInput}
           onCommit={(v) => save({ durationSeconds: v })}
+          placeholder={previous?.durationSeconds != null ? formatDuration(previous.durationSeconds) : undefined}
           keyboardType="numbers-and-punctuation"
           accessibilityLabel={t('workout.columns.time')}
           completed={set.completed}
@@ -188,6 +232,8 @@ interface NumericCellProps {
   keyboardType: KeyboardTypeOptions;
   accessibilityLabel: string;
   completed: boolean;
+  /** Texto gris cuando está vacío (p. ej. el valor de la última vez). */
+  placeholder?: string;
 }
 
 /**
@@ -195,7 +241,16 @@ interface NumericCellProps {
  * del usuario. Solo guarda al terminar de editar, y solo si el texto cambió
  * (así un peso en lb no "deriva" por redondeos al tocar y salir).
  */
-export function NumericCell({ value, format, parse, onCommit, keyboardType, accessibilityLabel, completed }: NumericCellProps) {
+export function NumericCell({
+  value,
+  format,
+  parse,
+  onCommit,
+  keyboardType,
+  accessibilityLabel,
+  completed,
+  placeholder = '–',
+}: NumericCellProps) {
   const theme = useTheme();
   const shown = value == null ? '' : format(value);
   const [draft, setDraft] = useState<string | null>(null);
@@ -227,7 +282,7 @@ export function NumericCell({ value, format, parse, onCommit, keyboardType, acce
       returnKeyType="done"
       selectTextOnFocus
       accessibilityLabel={accessibilityLabel}
-      placeholder="–"
+      placeholder={placeholder}
       placeholderTextColor={theme.textMuted}
       style={[
         styles.input,
@@ -257,6 +312,8 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     fontVariant: ['tabular-nums'],
   },
+  previousCell: { width: PREVIOUS_COLUMN_WIDTH, height: 34, justifyContent: 'center' },
+  previousText: { fontSize: 13, textAlign: 'center', fontVariant: ['tabular-nums'] },
   rpeCell: { width: 44, height: 34, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   rpeText: { fontSize: 15, fontWeight: '600' },
   check: { width: 40, height: 34, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },

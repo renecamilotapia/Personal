@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import {
   setWorkoutExerciseRest,
   type WorkoutExerciseDetail,
 } from '@/db/repositories/workouts';
+import { getPreviousSets } from '@/db/repositories/stats';
 import { formatDuration } from '@/lib/duration';
 import { REST_PRESETS } from '@/lib/restTimer';
 import { useSettings } from '@/stores/settings';
@@ -21,13 +22,15 @@ import { setLabels } from '@/lib/workoutStats';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { ActionSheet } from './ActionSheet';
-import { SetRow, columnsFor } from './SetRow';
+import { PREVIOUS_COLUMN_WIDTH, SetRow, columnsFor } from './SetRow';
 
 interface Props {
   item: WorkoutExerciseDetail;
   isFirst: boolean;
   isLast: boolean;
   unit: WeightUnit;
+  /** Inicio de la sesión: "Anterior" es la última vez antes de esta fecha. */
+  workoutStartedAt: number;
   /** 'edit' = sesión pasada: sin temporizador ni opción de descanso. */
   mode?: 'active' | 'edit';
 }
@@ -37,6 +40,7 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
   isFirst,
   isLast,
   unit,
+  workoutStartedAt,
   mode = 'active',
 }: Props) {
   const theme = useTheme();
@@ -51,6 +55,11 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
   const name = displayName(exercise);
   const labels = setLabels(sets);
   const cols = columnsFor(exercise.logType);
+  // No cambia durante la sesión: se lee una vez por ejercicio.
+  const previous = useMemo(
+    () => getPreviousSets(db, exercise.id, workoutStartedAt, workoutExercise.workoutId),
+    [exercise.id, workoutStartedAt, workoutExercise.workoutId],
+  );
 
   const confirmRemove = () =>
     Alert.alert(t('workout.removeExerciseTitle', { name }), t('workout.removeExerciseMessage'), [
@@ -86,6 +95,9 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
 
       <View style={styles.columns}>
         <Text style={[styles.colLabel, styles.colSet, { color: theme.textMuted }]}>{t('workout.columns.set')}</Text>
+        <Text style={[styles.colLabel, styles.colPrevious, { color: theme.textMuted }]} numberOfLines={1}>
+          {t('workout.columns.previous')}
+        </Text>
         {cols.weight ? <Text style={[styles.colLabel, styles.colFlex, { color: theme.textMuted }]}>{unit}</Text> : null}
         {cols.reps ? (
           <Text style={[styles.colLabel, styles.colFlex, { color: theme.textMuted }]}>{t('workout.columns.reps')}</Text>
@@ -106,6 +118,7 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
           unit={unit}
           restSeconds={workoutExercise.restSeconds}
           startRest={mode === 'active'}
+          previous={previous[i] ?? null}
         />
       ))}
 
@@ -171,6 +184,7 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md },
   colLabel: { fontSize: 12, fontWeight: '600', textAlign: 'center', textTransform: 'uppercase' },
   colSet: { width: 36 },
+  colPrevious: { width: PREVIOUS_COLUMN_WIDTH },
   colFlex: { flex: 1 },
   colRpe: { width: 44 },
   colCheck: { width: 40 },

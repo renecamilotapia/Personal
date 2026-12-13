@@ -1,7 +1,7 @@
 import type { LogType, WorkoutSet } from '@/db/schema';
 
 import { formatDuration } from './duration';
-import { formatWeight, type WeightUnit } from './units';
+import { formatWeight, fromKg, roundForDisplay, type WeightUnit } from './units';
 
 type SummarySet = Pick<WorkoutSet, 'weight' | 'reps' | 'durationSeconds' | 'rpe'>;
 
@@ -27,6 +27,29 @@ export function formatSetSummary(set: SummarySet, logType: LogType, unit: Weight
       break;
   }
   return set.rpe != null ? `${main} @ ${set.rpe}` : main;
+}
+
+/**
+ * Versión corta para la columna "Anterior" (sin unidad, cabe en ~60 px):
+ *   "100×5" · "12" · "1:30" · "20×1:00"
+ */
+export function formatSetCompact(
+  set: Pick<WorkoutSet, 'weight' | 'reps' | 'durationSeconds'>,
+  logType: LogType,
+  unit: WeightUnit,
+): string {
+  const w = set.weight != null && set.weight > 0 ? String(roundForDisplay(fromKg(set.weight, unit))) : null;
+  const d = formatDuration(set.durationSeconds ?? 0);
+  switch (logType) {
+    case 'weight_reps':
+      return w ? `${w}×${set.reps ?? 0}` : String(set.reps ?? 0);
+    case 'reps':
+      return String(set.reps ?? 0);
+    case 'time':
+      return d;
+    case 'weight_time':
+      return w ? `${w}×${d}` : d;
+  }
 }
 
 function capitalize(s: string): string {

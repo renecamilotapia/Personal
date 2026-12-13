@@ -148,6 +148,7 @@ export default function EditWorkoutScreen() {
               isFirst={i === 0}
               isLast={i === exercises.length - 1}
               unit={unit}
+              workoutStartedAt={workout.startedAt}
               mode="edit"
             />
           ))}

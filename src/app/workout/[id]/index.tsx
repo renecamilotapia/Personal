@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { EmptyState } from '@/components/EmptyState';
+import { WorkoutRecordsList } from '@/components/WorkoutRecordsList';
 import { db } from '@/db/client';
 import { deleteWorkout } from '@/db/repositories/history';
 import { saveWorkoutAsRoutine } from '@/db/repositories/routines';
+import { getWorkoutRecords } from '@/db/repositories/stats';
 import { useWorkoutDetail } from '@/hooks/useActiveWorkout';
 import { formatDuration } from '@/lib/duration';
 import { useExerciseName } from '@/lib/exerciseName';
@@ -27,6 +29,8 @@ export default function WorkoutDetailScreen() {
   const detail = useWorkoutDetail(id);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  // Se recalcula cuando cambia la sesión (p. ej. tras editarla).
+  const records = useMemo(() => (detail && !deleted ? getWorkoutRecords(db, id) : []), [detail, deleted, id]);
 
   if (deleted) return null;
   if (!detail) return <EmptyState icon="alert-circle-outline" message={t('history.notFound')} />;
@@ -86,6 +90,8 @@ export default function WorkoutDetailScreen() {
             </View>
           ))}
         </View>
+
+        <WorkoutRecordsList records={records} />
 
         {workout.notes ? (
           <View style={[styles.card, { backgroundColor: theme.surface }]}>

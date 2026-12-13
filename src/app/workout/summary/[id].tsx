@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { WorkoutRecordsList } from '@/components/WorkoutRecordsList';
 import { db } from '@/db/client';
+import { getWorkoutRecords } from '@/db/repositories/stats';
 import { getWorkoutDetail } from '@/db/repositories/workouts';
 import { formatDuration } from '@/lib/duration';
 import { useExerciseName } from '@/lib/exerciseName';
@@ -22,6 +24,7 @@ export default function WorkoutSummaryScreen() {
   const displayName = useExerciseName();
   // La sesión ya está cerrada: no cambia, basta con leerla una vez.
   const detail = useMemo(() => getWorkoutDetail(db, id), [id]);
+  const records = useMemo(() => getWorkoutRecords(db, id), [id]);
   if (!detail) return null;
 
   const summary = summarizeWorkout(detail.workout, detail.exercises);
@@ -50,6 +53,8 @@ export default function WorkoutSummaryScreen() {
           </View>
         ))}
       </View>
+
+      <WorkoutRecordsList records={records} />
 
       <View style={[styles.card, { backgroundColor: theme.surface }]}>
         {detail.exercises.map(({ workoutExercise, exercise, sets }) => {
