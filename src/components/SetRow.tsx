@@ -14,7 +14,10 @@ import {
 } from '@/db/repositories/workouts';
 import { SET_TYPES, type LogType, type SetType, type WorkoutSet } from '@/db/schema';
 import { formatDuration, parseDurationInput } from '@/lib/duration';
+import { resolveRestSeconds } from '@/lib/restTimer';
 import { fromKg, parseWeightInput, roundForDisplay, toKg, type WeightUnit } from '@/lib/units';
+import { useRestTimer } from '@/stores/restTimer';
+import { useSettings } from '@/stores/settings';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { ActionSheet } from './ActionSheet';
@@ -34,9 +37,11 @@ interface Props {
   label: string;
   logType: LogType;
   unit: WeightUnit;
+  /** Descanso propio del ejercicio en esta sesión (null = el por defecto). */
+  restSeconds: number | null;
 }
 
-export const SetRow = memo(function SetRow({ set, label, logType, unit }: Props) {
+export const SetRow = memo(function SetRow({ set, label, logType, unit, restSeconds }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,8 +66,10 @@ export const SetRow = memo(function SetRow({ set, label, logType, unit }: Props)
       Alert.alert(cols.time ? t('workout.missingTime') : t('workout.missingReps'));
       return;
     }
-    if (result.completed) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // Fase 3: aquí arrancará el temporizador de descanso.
+    if (!result.completed) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const rest = resolveRestSeconds(restSeconds, useSettings.getState().defaultRestSeconds);
+    if (rest > 0) useRestTimer.getState().start(rest);
   };
 
   const typeLabel = (type: SetType) => t(`setTypes.${type}`);

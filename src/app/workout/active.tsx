@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, Stack } from 'expo-router';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
@@ -7,6 +8,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { Button } from '@/components/Button';
 import { ElapsedTime } from '@/components/ElapsedTime';
 import { EmptyState } from '@/components/EmptyState';
+import { RestTimerBar } from '@/components/RestTimerBar';
 import { WorkoutExerciseCard } from '@/components/WorkoutExerciseCard';
 import { db } from '@/db/client';
 import {
@@ -17,6 +19,7 @@ import {
   updateWorkoutNotes,
 } from '@/db/repositories/workouts';
 import { useActiveWorkout, useWorkoutDetail } from '@/hooks/useActiveWorkout';
+import { useRestTimer } from '@/stores/restTimer';
 import { useSettings } from '@/stores/settings';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -26,6 +29,8 @@ export default function ActiveWorkoutScreen() {
   const unit = useSettings((s) => s.weightUnit);
   const active = useActiveWorkout();
   const detail = useWorkoutDetail(active?.id);
+  // La pantalla no se apaga mientras registras la sesión.
+  useKeepAwake();
 
   // Borradores de los campos de texto: se guardan al salir del campo.
   const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -42,6 +47,7 @@ export default function ActiveWorkoutScreen() {
     const result = finishWorkout(db, workout.id);
     if (result.ok) {
       setLeaving(true);
+      useRestTimer.getState().stop();
       router.replace({
         pathname: '/workout/summary/[id]',
         params: { id: workout.id, discarded: String(result.discardedSets) },
@@ -75,6 +81,7 @@ export default function ActiveWorkoutScreen() {
         style: 'destructive',
         onPress: () => {
           setLeaving(true);
+          useRestTimer.getState().stop();
           cancelWorkout(db, workout.id);
           router.back();
         },
@@ -162,6 +169,7 @@ export default function ActiveWorkoutScreen() {
           />
           <Button title={t('workout.cancelWorkout')} onPress={confirmCancel} variant="danger" />
         </ScrollView>
+        <RestTimerBar />
       </KeyboardAvoidingView>
     </>
   );

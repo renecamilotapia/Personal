@@ -185,12 +185,37 @@ export function addExercisesToWorkout(db: AppDb, workoutId: string, exerciseIds:
     let position = (last?.value ?? -1) + 1;
     for (const exerciseId of exerciseIds) {
       const weId = newId();
-      tx.insert(workoutExercises).values({ id: weId, workoutId, exerciseId, position: position++ }).run();
+      const restSeconds = lastRestSeconds(tx as unknown as AppDb, exerciseId);
+      tx.insert(workoutExercises).values({ id: weId, workoutId, exerciseId, position: position++, restSeconds }).run();
       tx.insert(workoutSets).values({ id: newId(), workoutExerciseId: weId, position: 0 }).run();
       created.push(weId);
     }
   });
   return created;
+}
+
+/**
+ * Descanso que se usó la última vez con este ejercicio (null = el por defecto).
+ * Así, si pones 3 min a la sentadilla, la próxima sesión ya empieza con 3 min.
+ */
+function lastRestSeconds(db: AppDb, exerciseId: string): number | null {
+  const row = db
+    .select({ restSeconds: workoutExercises.restSeconds })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .where(eq(workoutExercises.exerciseId, exerciseId))
+    .orderBy(desc(workouts.startedAt), desc(workoutExercises.position))
+    .limit(1)
+    .get();
+  return row?.restSeconds ?? null;
+}
+
+/** null = usar el descanso por defecto; 0 = sin descanso. */
+export function setWorkoutExerciseRest(db: AppDb, workoutExerciseId: string, seconds: number | null): void {
+  if (seconds != null && !(Number.isInteger(seconds) && seconds >= 0 && seconds <= 60 * 60)) {
+    throw new Error(`Invalid rest: ${seconds}`);
+  }
+  db.update(workoutExercises).set({ restSeconds: seconds }).where(eq(workoutExercises.id, workoutExerciseId)).run();
 }
 
 export function removeWorkoutExercise(db: AppDb, workoutExerciseId: string): void {

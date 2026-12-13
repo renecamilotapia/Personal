@@ -7,12 +7,17 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { RestTimerController } from '@/components/RestTimerController';
 import { db } from '@/db/client';
 import { seedBuiltinExercises } from '@/db/seed';
+import { configureNotifications } from '@/lib/notifications';
+import { useRestTimer } from '@/stores/restTimer';
 import { useSettings } from '@/stores/settings';
 import { spacing, useTheme } from '@/theme';
 
 import migrations from '../../drizzle/migrations';
+
+configureNotifications();
 
 /** Migraciones → seed → ajustes. Hasta terminar no se monta la navegación. */
 function useBoot() {
@@ -24,6 +29,7 @@ function useBoot() {
       .then(() => {
         seedBuiltinExercises(db);
         useSettings.getState().hydrate(db);
+        useRestTimer.getState().hydrate(db);
         setReady(true);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e : new Error(String(e))));
@@ -56,6 +62,7 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="auto" />
+      <RestTimerController />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: theme.surface },

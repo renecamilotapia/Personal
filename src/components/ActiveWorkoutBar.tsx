@@ -4,6 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useActiveWorkout } from '@/hooks/useActiveWorkout';
+import { useNow } from '@/hooks/useNow';
+import { formatDuration } from '@/lib/duration';
+import { remainingSeconds } from '@/lib/restTimer';
+import { useRestTimer } from '@/stores/restTimer';
 import { spacing, useTheme } from '@/theme';
 
 import { ElapsedTime } from './ElapsedTime';
@@ -13,6 +17,8 @@ export function ActiveWorkoutBar() {
   const active = useActiveWorkout();
   const theme = useTheme();
   const { t } = useTranslation();
+  const timer = useRestTimer((s) => s.timer);
+  const now = useNow(500, timer != null);
   if (!active) return null;
   return (
     <Pressable
@@ -30,7 +36,13 @@ export function ActiveWorkoutBar() {
           {active.name}
         </Text>
       </View>
-      <ElapsedTime startedAt={active.startedAt} style={[styles.time, { color: theme.primaryText }]} />
+      {timer ? (
+        <Text style={[styles.time, { color: theme.primaryText }]}>
+          {t('rest.title')} {formatDuration(remainingSeconds(timer, now))}
+        </Text>
+      ) : (
+        <ElapsedTime startedAt={active.startedAt} style={[styles.time, { color: theme.primaryText }]} />
+      )}
     </Pressable>
   );
 }

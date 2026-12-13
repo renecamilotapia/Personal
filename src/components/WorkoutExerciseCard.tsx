@@ -5,7 +5,16 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { db } from '@/db/client';
-import { addSet, moveWorkoutExercise, removeWorkoutExercise, type WorkoutExerciseDetail } from '@/db/repositories/workouts';
+import {
+  addSet,
+  moveWorkoutExercise,
+  removeWorkoutExercise,
+  setWorkoutExerciseRest,
+  type WorkoutExerciseDetail,
+} from '@/db/repositories/workouts';
+import { formatDuration } from '@/lib/duration';
+import { REST_PRESETS } from '@/lib/restTimer';
+import { useSettings } from '@/stores/settings';
 import { useExerciseName } from '@/lib/exerciseName';
 import type { WeightUnit } from '@/lib/units';
 import { setLabels } from '@/lib/workoutStats';
@@ -26,7 +35,11 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({ item, isF
   const { t } = useTranslation();
   const displayName = useExerciseName();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [restOpen, setRestOpen] = useState(false);
+  const defaultRest = useSettings((s) => s.defaultRestSeconds);
   const { workoutExercise, exercise, sets } = item;
+  const restLabel = (seconds: number) => (seconds > 0 ? formatDuration(seconds) : t('rest.off'));
+  const currentRest = workoutExercise.restSeconds;
   const name = displayName(exercise);
   const labels = setLabels(sets);
   const cols = columnsFor(exercise.logType);
@@ -77,7 +90,14 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({ item, isF
       </View>
 
       {sets.map((s, i) => (
-        <SetRow key={s.id} set={s} label={labels[i] ?? ''} logType={exercise.logType} unit={unit} />
+        <SetRow
+          key={s.id}
+          set={s}
+          label={labels[i] ?? ''}
+          logType={exercise.logType}
+          unit={unit}
+          restSeconds={workoutExercise.restSeconds}
+        />
       ))}
 
       <Pressable
@@ -94,9 +114,30 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({ item, isF
         title={name}
         onClose={() => setMenuOpen(false)}
         options={[
+          {
+            label: t('rest.option', { value: restLabel(currentRest ?? defaultRest) }),
+            onPress: () => setRestOpen(true),
+          },
           ...(isFirst ? [] : [{ label: t('workout.moveUp'), onPress: () => moveWorkoutExercise(db, workoutExercise.id, -1) }]),
           ...(isLast ? [] : [{ label: t('workout.moveDown'), onPress: () => moveWorkoutExercise(db, workoutExercise.id, 1) }]),
           { label: t('workout.removeExercise'), destructive: true, onPress: confirmRemove },
+        ]}
+      />
+      <ActionSheet
+        visible={restOpen}
+        title={t('rest.pickerTitle', { name })}
+        onClose={() => setRestOpen(false)}
+        options={[
+          {
+            label: t('rest.useDefault', { value: restLabel(defaultRest) }),
+            selected: currentRest == null,
+            onPress: () => setWorkoutExerciseRest(db, workoutExercise.id, null),
+          },
+          ...REST_PRESETS.map((seconds) => ({
+            label: restLabel(seconds),
+            selected: currentRest === seconds,
+            onPress: () => setWorkoutExerciseRest(db, workoutExercise.id, seconds),
+          })),
         ]}
       />
     </View>

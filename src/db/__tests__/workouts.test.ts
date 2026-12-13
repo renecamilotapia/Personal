@@ -12,6 +12,7 @@ import {
   moveWorkoutExercise,
   removeWorkoutExercise,
   renameWorkout,
+  setWorkoutExerciseRest,
   startEmptyWorkout,
   toggleSetCompleted,
   updateSet,
@@ -218,5 +219,43 @@ describe('terminar y cancelar', () => {
     toggleSetCompleted(db, s);
     finishWorkout(db, id);
     expect(startEmptyWorkout(db, 'B')).not.toBe(id);
+  });
+});
+
+describe('descanso por ejercicio', () => {
+  function completeAll(id: string) {
+    for (const e of detail(id).exercises)
+      for (const s of e.sets) {
+        updateSet(db, s.id, { reps: 5 });
+        toggleSetCompleted(db, s.id);
+      }
+  }
+
+  it('por defecto es null (usar el valor general)', () => {
+    const id = startEmptyWorkout(db, 'W');
+    addExercisesToWorkout(db, id, [ex.squat_barbell!]);
+    expect(detail(id).exercises[0]!.workoutExercise.restSeconds).toBeNull();
+  });
+
+  it('se recuerda el último descanso usado con ese ejercicio', () => {
+    const a = startEmptyWorkout(db, 'A', 1000);
+    const [squat, bench] = addExercisesToWorkout(db, a, [ex.squat_barbell!, ex.bench_press_barbell!]);
+    setWorkoutExerciseRest(db, squat!, 180);
+    setWorkoutExerciseRest(db, bench!, 0);
+    completeAll(a);
+    finishWorkout(db, a, 2000);
+
+    const b = startEmptyWorkout(db, 'B', 3000);
+    addExercisesToWorkout(db, b, [ex.squat_barbell!, ex.bench_press_barbell!, ex.leg_press!]);
+    expect(detail(b).exercises.map((e) => e.workoutExercise.restSeconds)).toEqual([180, 0, null]);
+  });
+
+  it('valida el valor', () => {
+    const id = startEmptyWorkout(db, 'W');
+    const [we] = addExercisesToWorkout(db, id, [ex.squat_barbell!]);
+    expect(() => setWorkoutExerciseRest(db, we!, -1)).toThrow();
+    expect(() => setWorkoutExerciseRest(db, we!, 1.5)).toThrow();
+    setWorkoutExerciseRest(db, we!, null);
+    expect(detail(id).exercises[0]!.workoutExercise.restSeconds).toBeNull();
   });
 });
