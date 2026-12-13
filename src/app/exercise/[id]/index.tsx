@@ -8,6 +8,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ExerciseHistoryList } from '@/components/ExerciseHistoryList';
+import { ExerciseProgressView } from '@/components/ExerciseProgressView';
 import { ExerciseRecordsView } from '@/components/ExerciseRecordsView';
 import { db } from '@/db/client';
 import { archiveExercise, getExerciseQuery, unarchiveExercise } from '@/db/repositories/exercises';
@@ -111,8 +112,7 @@ export default function ExerciseDetailScreen() {
       ) : section === 'records' ? (
         <ExerciseRecordsView exercise={exercise} />
       ) : (
-        // Gráfico: fase 7.
-        <EmptyState icon="trending-up-outline" message={t('common.comingSoon')} />
+        <ExerciseProgressView exercise={exercise} />
       )}
     </>
   );

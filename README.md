@@ -4,7 +4,7 @@ App de registro de entrenamientos de fuerza. Expo (SDK 58) + TypeScript + SQLite
 
 ## Arrancar (development build)
 
-La app usa módulos nativos (SQLite, notificaciones, keep-awake, selector de fecha), así que se ejecuta con un **development build**, no con Expo Go.
+La app usa módulos nativos (SQLite, notificaciones, keep-awake, selector de fecha, SVG), así que se ejecuta con un **development build**, no con Expo Go.
 
 ```bash
 npm install
@@ -68,5 +68,5 @@ drizzle/               Migraciones SQL generadas (no editar a mano)
 - [x] Fase 4: historial (lista por meses, detalle, editar con deshacer, cambiar fecha/duración, borrar)
 - [x] Fase 5: rutinas (editor con series objetivo y descanso, empezar desde rutina, guardar sesión como rutina)
 - [x] Fase 6: historial por ejercicio y récords (columna «Anterior», récords calculados del historial, récords nuevos al terminar)
-- [ ] Fase 7: gráfico de progreso
+- [x] Fase 7: gráfico de progreso (1RM estimado, peso máximo, volumen, reps o tiempo; rangos 1M/3M/1A/todo; toque para ver cada sesión; tabla de datos)
 - [ ] Fase 8: pulido
