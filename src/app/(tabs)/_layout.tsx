@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { BottomTabBar } from 'expo-router/tabs';
 import { useTranslation } from 'react-i18next';
 import type { ColorValue } from 'react-native';
 
+import { ActiveWorkoutBar } from '@/components/ActiveWorkoutBar';
 import { useTheme } from '@/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -18,6 +20,12 @@ export default function TabsLayout() {
   const theme = useTheme();
   return (
     <Tabs
+      tabBar={(props) => (
+        <>
+          <ActiveWorkoutBar />
+          <BottomTabBar {...props} />
+        </>
+      )}
       screenOptions={{
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textMuted,

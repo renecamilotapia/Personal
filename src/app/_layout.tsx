@@ -71,6 +71,15 @@ export default function RootLayout() {
           name="exercise/[id]/edit"
           options={{ presentation: 'modal', title: t('exerciseForm.editTitle') }}
         />
+        <Stack.Screen
+          name="workout/active"
+          options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+        />
+        <Stack.Screen name="exercise-picker" options={{ presentation: 'modal', title: t('picker.title') }} />
+        <Stack.Screen
+          name="workout/summary/[id]"
+          options={{ presentation: 'modal', title: '', headerShown: false }}
+        />
       </Stack>
     </>
   );

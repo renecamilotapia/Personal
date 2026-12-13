@@ -1,42 +1,32 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, useNavigation } from 'expo-router';
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { ExerciseRow } from '@/components/ExerciseRow';
-import { db } from '@/db/client';
-import { listExercisesQuery } from '@/db/repositories/exercises';
 import { EQUIPMENT, MUSCLE_GROUPS, type Equipment, type Exercise, type MuscleGroup } from '@/db/schema';
-import { useExerciseName } from '@/lib/exerciseName';
-import { filterExercises, sortByDisplayName } from '@/lib/search';
+import { toggleInList as toggle, useExerciseLibrary } from '@/hooks/useExerciseLibrary';
 import { radius, spacing, useTheme } from '@/theme';
 
-function toggle<T>(list: readonly T[], value: T): T[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-}
-
 export default function ExercisesScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const theme = useTheme();
   const navigation = useNavigation();
-  const displayName = useExerciseName();
 
   const [query, setQuery] = useState('');
   const [muscleGroups, setMuscleGroups] = useState<MuscleGroup[]>([]);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [showArchived, setShowArchived] = useState(false);
 
-  const { data } = useLiveQuery(listExercisesQuery(db, { includeArchived: true }));
-
-  const visible = useMemo(() => {
-    const pool = data.filter((e) => (showArchived ? e.archivedAt != null : e.archivedAt == null));
-    const filtered = filterExercises(pool, { query, muscleGroups, equipment }, displayName);
-    return sortByDisplayName(filtered, displayName, i18n.language);
-  }, [data, showArchived, query, muscleGroups, equipment, displayName, i18n.language]);
+  const { exercises: visible, displayName } = useExerciseLibrary({
+    query,
+    muscleGroups,
+    equipment,
+    archived: showArchived,
+  });
 
   useLayoutEffect(() => {
     navigation.setOptions({

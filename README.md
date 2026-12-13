@@ -37,6 +37,8 @@ src/
   app/                 Pantallas (expo-router: cada archivo es una ruta)
     (tabs)/            Entrenar · Historial · Ejercicios · Ajustes
     exercise/          Nuevo, detalle y edición de ejercicio
+    workout/           Sesión activa y resumen
+    exercise-picker    Selector de ejercicios (modal)
   components/          UI reutilizable
   db/
     schema.ts          Esquema completo (Drizzle)
@@ -44,7 +46,8 @@ src/
     seed/              Ejercicios incluidos (idempotente, versionado)
   i18n/                i18next: es (por defecto) y en
   lib/                 Unidades, búsqueda, nombres de ejercicio…
-  stores/              Zustand (ajustes; más adelante la sesión activa)
+  hooks/               Hooks de datos (sesión activa, biblioteca)
+  stores/              Zustand (ajustes)
 drizzle/               Migraciones SQL generadas (no editar a mano)
 ```
 
@@ -60,7 +63,7 @@ drizzle/               Migraciones SQL generadas (no editar a mano)
 
 - [x] Fase 0: base (router, SQLite + Drizzle + migraciones, i18n, tema claro/oscuro, tests)
 - [x] Fase 1: biblioteca de ejercicios (107 incluidos, búsqueda sin tildes, filtros, ejercicios propios, archivar)
-- [ ] Fase 2: sesión activa
+- [x] Fase 2: sesión activa (series con peso/reps/tiempo, tipo y RPE; recuperación si se cierra la app; resumen al terminar)
 - [ ] Fase 3: temporizador de descanso
 - [ ] Fase 4: historial
 - [ ] Fase 5: rutinas
