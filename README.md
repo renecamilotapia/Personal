@@ -1,0 +1,69 @@
+# Forja
+
+App de registro de entrenamientos de fuerza. Expo (SDK 58) + TypeScript + SQLite local (expo-sqlite + Drizzle ORM). Todo funciona sin conexión.
+
+## Arrancar (development build)
+
+La app usa módulos nativos (SQLite, más adelante notificaciones), así que se ejecuta con un **development build**, no con Expo Go.
+
+```bash
+npm install
+
+# Opción A: compilar en local (Android Studio / Xcode instalados)
+npx expo run:android      # o: npx expo run:ios
+
+# Opción B: compilar en la nube con EAS e instalar el .apk/.ipa en el móvil
+npx eas-cli@latest build --profile development --platform android
+# …y luego, cada día:
+npm start                 # expo start --dev-client
+```
+
+Solo hay que recompilar el development build al añadir o actualizar una librería con código nativo. Los cambios de JS/TS se recargan al momento.
+
+## Scripts
+
+| Comando | Qué hace |
+|---|---|
+| `npm start` | Servidor de desarrollo para el development build |
+| `npm test` | Tests (Jest; los repositorios se prueban contra SQLite real en memoria) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint (config de Expo) |
+| `npm run db:generate` | Genera una migración tras cambiar `src/db/schema.ts` |
+
+## Estructura
+
+```
+src/
+  app/                 Pantallas (expo-router: cada archivo es una ruta)
+    (tabs)/            Entrenar · Historial · Ejercicios · Ajustes
+    exercise/          Nuevo, detalle y edición de ejercicio
+  components/          UI reutilizable
+  db/
+    schema.ts          Esquema completo (Drizzle)
+    repositories/      Toda la lectura/escritura pasa por aquí
+    seed/              Ejercicios incluidos (idempotente, versionado)
+  i18n/                i18next: es (por defecto) y en
+  lib/                 Unidades, búsqueda, nombres de ejercicio…
+  stores/              Zustand (ajustes; más adelante la sesión activa)
+drizzle/               Migraciones SQL generadas (no editar a mano)
+```
+
+## Convenciones
+
+- **Pesos siempre en kg** en la base de datos; la conversión a lb ocurre solo en la UI (`src/lib/units.ts`).
+- **Fechas** en epoch ms. **IDs** UUID.
+- **Ejercicios incluidos**: se identifican por `builtin_key` y su nombre se traduce con `exerciseNames.<key>`. Para añadir uno: entrada en `src/db/seed/exercises.ts` + traducción en `src/i18n/locales/es.ts` + subir `SEED_VERSION`. Un test comprueba que no falten traducciones.
+- **Ejercicios archivados**: se ocultan pero no se borran, para no romper el historial.
+- **Cambiar el esquema**: editar `schema.ts` → `npm run db:generate` → las migraciones se aplican solas al arrancar la app.
+
+## Estado
+
+- [x] Fase 0: base (router, SQLite + Drizzle + migraciones, i18n, tema claro/oscuro, tests)
+- [x] Fase 1: biblioteca de ejercicios (107 incluidos, búsqueda sin tildes, filtros, ejercicios propios, archivar)
+- [ ] Fase 2: sesión activa
+- [ ] Fase 3: temporizador de descanso
+- [ ] Fase 4: historial
+- [ ] Fase 5: rutinas
+- [ ] Fase 6: historial por ejercicio y récords
+- [ ] Fase 7: gráfico de progreso
+- [ ] Fase 8: pulido
